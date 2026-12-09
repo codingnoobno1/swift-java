@@ -4,6 +4,9 @@ permissions:
   contents: read
 
 on:
+  # Fork-only: run the checks on pushes to ci/** branches. Not for upstream.
+  push:
+    branches: ['ci/**']
   pull_request:
     types: [opened, reopened, synchronize]
   # publish.yml runs the tests before it builds and publishes anything.
