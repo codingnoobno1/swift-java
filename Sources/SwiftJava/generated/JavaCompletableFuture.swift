@@ -8,7 +8,7 @@ extension JavaClass {
   /// ```java
   /// public static java.util.concurrent.CompletableFuture<java.lang.Void> java.util.concurrent.CompletableFuture.allOf(java.util.concurrent.CompletableFuture<?>...)
   /// ```
-@JavaStaticMethod
+  @JavaStaticMethod
   public func allOf<T: AnyJavaObject>(_ arg0: [JavaCompletableFuture<JavaObject>?]) -> JavaCompletableFuture<JavaVoid>! where ObjectType == JavaCompletableFuture<T>
 
   /// Java method `anyOf`.
@@ -17,7 +17,7 @@ extension JavaClass {
   /// ```java
   /// public static java.util.concurrent.CompletableFuture<java.lang.Object> java.util.concurrent.CompletableFuture.anyOf(java.util.concurrent.CompletableFuture<?>...)
   /// ```
-@JavaStaticMethod
+  @JavaStaticMethod
   public func anyOf<T: AnyJavaObject>(_ arg0: [JavaCompletableFuture<JavaObject>?]) -> JavaCompletableFuture<JavaObject>! where ObjectType == JavaCompletableFuture<T>
 
   /// Java method `completedFuture`.
@@ -26,7 +26,7 @@ extension JavaClass {
   /// ```java
   /// public static <U> java.util.concurrent.CompletableFuture<U> java.util.concurrent.CompletableFuture.completedFuture(U)
   /// ```
-@JavaStaticMethod
+  @JavaStaticMethod
   public func completedFuture<T: AnyJavaObject, U: AnyJavaObject>(_ arg0: U?) -> JavaCompletableFuture<U>! where ObjectType == JavaCompletableFuture<T>
 
   /// Java method `failedFuture`.
@@ -35,7 +35,7 @@ extension JavaClass {
   /// ```java
   /// public static <U> java.util.concurrent.CompletableFuture<U> java.util.concurrent.CompletableFuture.failedFuture(java.lang.Throwable)
   /// ```
-@JavaStaticMethod
+  @JavaStaticMethod
   public func failedFuture<T: AnyJavaObject, U: AnyJavaObject>(_ arg0: Throwable?) -> JavaCompletableFuture<U>! where ObjectType == JavaCompletableFuture<T>
 }
 @JavaClass("java.util.concurrent.CompletableFuture")
@@ -45,165 +45,165 @@ open class JavaCompletableFuture<JavaCompletableFuture_T: AnyJavaObject>: JavaOb
   @JavaMethod
   @_nonoverride public convenience init(environment: JNIEnvironment? = nil)
 
-    /// Java method `cancel`.
-    ///
-    /// ### Java method signature
-    /// ```java
-    /// public boolean java.util.concurrent.CompletableFuture.cancel(boolean)
-    /// ```
+  /// Java method `cancel`.
+  ///
+  /// ### Java method signature
+  /// ```java
+  /// public boolean java.util.concurrent.CompletableFuture.cancel(boolean)
+  /// ```
   @JavaMethod
   open func cancel(_ arg0: Bool) -> Bool
 
-    /// Java method `isCancelled`.
-    ///
-    /// ### Java method signature
-    /// ```java
-    /// public boolean java.util.concurrent.CompletableFuture.isCancelled()
-    /// ```
+  /// Java method `isCancelled`.
+  ///
+  /// ### Java method signature
+  /// ```java
+  /// public boolean java.util.concurrent.CompletableFuture.isCancelled()
+  /// ```
   @JavaMethod
   open func isCancelled() -> Bool
 
-    /// Java method `complete`.
-    ///
-    /// ### Java method signature
-    /// ```java
-    /// public boolean java.util.concurrent.CompletableFuture.complete(T)
-    /// ```
+  /// Java method `complete`.
+  ///
+  /// ### Java method signature
+  /// ```java
+  /// public boolean java.util.concurrent.CompletableFuture.complete(T)
+  /// ```
   @JavaMethod
   open func complete(_ arg0: T?) -> Bool
 
-    /// Java method `isCompletedExceptionally`.
-    ///
-    /// ### Java method signature
-    /// ```java
-    /// public boolean java.util.concurrent.CompletableFuture.isCompletedExceptionally()
-    /// ```
+  /// Java method `isCompletedExceptionally`.
+  ///
+  /// ### Java method signature
+  /// ```java
+  /// public boolean java.util.concurrent.CompletableFuture.isCompletedExceptionally()
+  /// ```
   @JavaMethod
   open func isCompletedExceptionally() -> Bool
 
-    /// Java method `completeExceptionally`.
-    ///
-    /// ### Java method signature
-    /// ```java
-    /// public boolean java.util.concurrent.CompletableFuture.completeExceptionally(java.lang.Throwable)
-    /// ```
+  /// Java method `completeExceptionally`.
+  ///
+  /// ### Java method signature
+  /// ```java
+  /// public boolean java.util.concurrent.CompletableFuture.completeExceptionally(java.lang.Throwable)
+  /// ```
   @JavaMethod
   open func completeExceptionally(_ arg0: Throwable?) -> Bool
 
-    /// Java method `copy`.
-    ///
-    /// ### Java method signature
-    /// ```java
-    /// public java.util.concurrent.CompletableFuture<T> java.util.concurrent.CompletableFuture.copy()
-    /// ```
+  /// Java method `copy`.
+  ///
+  /// ### Java method signature
+  /// ```java
+  /// public java.util.concurrent.CompletableFuture<T> java.util.concurrent.CompletableFuture.copy()
+  /// ```
   @JavaMethod
   open func copy() -> JavaCompletableFuture<T>!
 
-    /// Java method `isDone`.
-    ///
-    /// ### Java method signature
-    /// ```java
-    /// public boolean java.util.concurrent.CompletableFuture.isDone()
-    /// ```
+  /// Java method `isDone`.
+  ///
+  /// ### Java method signature
+  /// ```java
+  /// public boolean java.util.concurrent.CompletableFuture.isDone()
+  /// ```
   @JavaMethod
   open func isDone() -> Bool
 
-    /// Java method `exceptionNow`.
-    ///
-    /// ### Java method signature
-    /// ```java
-    /// public java.lang.Throwable java.util.concurrent.CompletableFuture.exceptionNow()
-    /// ```
+  /// Java method `exceptionNow`.
+  ///
+  /// ### Java method signature
+  /// ```java
+  /// public java.lang.Throwable java.util.concurrent.CompletableFuture.exceptionNow()
+  /// ```
   @JavaMethod
   open func exceptionNow() -> Throwable!
 
-    /// Java method `get`.
-    ///
-    /// ### Java method signature
-    /// ```java
-    /// public T java.util.concurrent.CompletableFuture.get() throws java.lang.InterruptedException,java.util.concurrent.ExecutionException
-    /// ```
+  /// Java method `get`.
+  ///
+  /// ### Java method signature
+  /// ```java
+  /// public T java.util.concurrent.CompletableFuture.get() throws java.lang.InterruptedException,java.util.concurrent.ExecutionException
+  /// ```
   @JavaMethod(typeErasedResult: "T!")
   open func get() throws -> T!
 
-    /// Java method `join`.
-    ///
-    /// ### Java method signature
-    /// ```java
-    /// public T java.util.concurrent.CompletableFuture.join()
-    /// ```
+  /// Java method `join`.
+  ///
+  /// ### Java method signature
+  /// ```java
+  /// public T java.util.concurrent.CompletableFuture.join()
+  /// ```
   @JavaMethod(typeErasedResult: "T!")
   open func join() -> T!
 
-    /// Java method `newIncompleteFuture`.
-    ///
-    /// ### Java method signature
-    /// ```java
-    /// public <U> java.util.concurrent.CompletableFuture<U> java.util.concurrent.CompletableFuture.newIncompleteFuture()
-    /// ```
+  /// Java method `newIncompleteFuture`.
+  ///
+  /// ### Java method signature
+  /// ```java
+  /// public <U> java.util.concurrent.CompletableFuture<U> java.util.concurrent.CompletableFuture.newIncompleteFuture()
+  /// ```
   @JavaMethod
   open func newIncompleteFuture<U: AnyJavaObject>() -> JavaCompletableFuture<U>!
 
-    /// Java method `getNow`.
-    ///
-    /// ### Java method signature
-    /// ```java
-    /// public T java.util.concurrent.CompletableFuture.getNow(T)
-    /// ```
+  /// Java method `getNow`.
+  ///
+  /// ### Java method signature
+  /// ```java
+  /// public T java.util.concurrent.CompletableFuture.getNow(T)
+  /// ```
   @JavaMethod(typeErasedResult: "T!")
   open func getNow(_ arg0: T?) -> T!
 
-    /// Java method `getNumberOfDependents`.
-    ///
-    /// ### Java method signature
-    /// ```java
-    /// public int java.util.concurrent.CompletableFuture.getNumberOfDependents()
-    /// ```
+  /// Java method `getNumberOfDependents`.
+  ///
+  /// ### Java method signature
+  /// ```java
+  /// public int java.util.concurrent.CompletableFuture.getNumberOfDependents()
+  /// ```
   @JavaMethod
   open func getNumberOfDependents() -> Int32
 
-    /// Java method `obtrudeException`.
-    ///
-    /// ### Java method signature
-    /// ```java
-    /// public void java.util.concurrent.CompletableFuture.obtrudeException(java.lang.Throwable)
-    /// ```
+  /// Java method `obtrudeException`.
+  ///
+  /// ### Java method signature
+  /// ```java
+  /// public void java.util.concurrent.CompletableFuture.obtrudeException(java.lang.Throwable)
+  /// ```
   @JavaMethod
   open func obtrudeException(_ arg0: Throwable?)
 
-    /// Java method `obtrudeValue`.
-    ///
-    /// ### Java method signature
-    /// ```java
-    /// public void java.util.concurrent.CompletableFuture.obtrudeValue(T)
-    /// ```
+  /// Java method `obtrudeValue`.
+  ///
+  /// ### Java method signature
+  /// ```java
+  /// public void java.util.concurrent.CompletableFuture.obtrudeValue(T)
+  /// ```
   @JavaMethod
   open func obtrudeValue(_ arg0: T?)
 
-    /// Java method `resultNow`.
-    ///
-    /// ### Java method signature
-    /// ```java
-    /// public T java.util.concurrent.CompletableFuture.resultNow()
-    /// ```
+  /// Java method `resultNow`.
+  ///
+  /// ### Java method signature
+  /// ```java
+  /// public T java.util.concurrent.CompletableFuture.resultNow()
+  /// ```
   @JavaMethod(typeErasedResult: "T!")
   open func resultNow() -> T!
 
-    /// Java method `toCompletableFuture`.
-    ///
-    /// ### Java method signature
-    /// ```java
-    /// public java.util.concurrent.CompletableFuture<T> java.util.concurrent.CompletableFuture.toCompletableFuture()
-    /// ```
+  /// Java method `toCompletableFuture`.
+  ///
+  /// ### Java method signature
+  /// ```java
+  /// public java.util.concurrent.CompletableFuture<T> java.util.concurrent.CompletableFuture.toCompletableFuture()
+  /// ```
   @JavaMethod
   open func toCompletableFuture() -> JavaCompletableFuture<T>!
 
-    /// Java method `toString`.
-    ///
-    /// ### Java method signature
-    /// ```java
-    /// public java.lang.String java.util.concurrent.CompletableFuture.toString()
-    /// ```
+  /// Java method `toString`.
+  ///
+  /// ### Java method signature
+  /// ```java
+  /// public java.lang.String java.util.concurrent.CompletableFuture.toString()
+  /// ```
   @JavaMethod
   open override func toString() -> String
 }
