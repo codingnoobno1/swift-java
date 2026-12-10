@@ -154,10 +154,12 @@ extension JNISwift2JavaGenerator {
         )
       }
 
-      let resultConversion = try self.translateResult(
-        type: functionType.resultType,
-        methodName: "apply"
-      )
+      let resultConversion =
+        if functionType.isAsync {
+          try self.translateAsyncResult(type: functionType.resultType, methodName: "apply")
+        } else {
+          try self.translateResult(type: functionType.resultType, methodName: "apply")
+        }
 
       return SyntheticEscapingClosureFunctionType(
         javaInterfaceName: javaInterfaceName,
@@ -351,6 +353,53 @@ extension JNISwift2JavaGenerator {
       }
     }
 
+    /// Convert the value an async closure's `CompletableFuture` completed with.
+    ///
+    /// The awaited value is a `JavaObject?`, so primitives arrive boxed (e.g. `java.lang.Long`).
+    private func translateAsyncResult(type: SwiftType, methodName: String) throws -> UpcallConversionStep {
+      switch type {
+      case .nominal(let nominalType):
+        if let knownType = nominalType.asKnownType {
+          let unbox: (javaClass: String, javaName: String, accessor: String, swiftInitializer: String?)
+          switch knownType {
+          case .bool: unbox = ("JavaBoolean", "java.lang.Boolean", "booleanValue()", nil)
+          case .int8: unbox = ("JavaByte", "java.lang.Byte", "byteValue()", nil)
+          case .int16: unbox = ("JavaShort", "java.lang.Short", "shortValue()", nil)
+          case .int32: unbox = ("JavaInteger", "java.lang.Integer", "intValue()", nil)
+          case .int64: unbox = ("JavaLong", "java.lang.Long", "longValue()", nil)
+          case .int: unbox = ("JavaLong", "java.lang.Long", "longValue()", "Int")
+          case .float: unbox = ("JavaFloat", "java.lang.Float", "floatValue()", nil)
+          case .double: unbox = ("JavaDouble", "java.lang.Double", "doubleValue()", nil)
+          case .string: unbox = ("JavaString", "java.lang.String", "toString()", nil)
+          case .void: return .placeholder
+          default:
+            throw JavaTranslationError.unsupportedSwiftType(type)
+          }
+          return .unboxJavaObject(
+            .placeholder,
+            javaClass: unbox.javaClass,
+            javaName: unbox.javaName,
+            accessor: unbox.accessor,
+            swiftInitializer: unbox.swiftInitializer,
+            methodName: methodName
+          )
+        }
+
+        // We assume this is then a JExtracted Swift class
+        return .toSwiftClass(
+          .unwrapOptional(.placeholder, message: "Upcall to \(methodName) completed with null"),
+          name: "result$",
+          nominalType: nominalType
+        )
+
+      case .tuple([]): // void
+        return .placeholder
+
+      case .genericParameter, .function, .metatype, .tuple, .existential, .opaque, .composite, .inlineArray:
+        throw JavaTranslationError.unsupportedSwiftType(type)
+      }
+    }
+
     private func translateOptionalResult(wrappedType: SwiftType, methodName: String) throws -> UpcallConversionStep {
       // The `fromJavaOptional` will handle the nullability
       let wrappedConversion = try translateResult(
@@ -391,6 +440,16 @@ enum UpcallConversionStep {
   indirect case fromJavaOptional(UpcallConversionStep)
 
   indirect case map(UpcallConversionStep, body: UpcallConversionStep)
+
+  /// Unbox a `JavaObject?` (e.g. a `java.lang.Long`) into the Swift value it holds.
+  indirect case unboxJavaObject(
+    UpcallConversionStep,
+    javaClass: String,
+    javaName: String,
+    accessor: String,
+    swiftInitializer: String?,
+    methodName: String
+  )
 
   /// Returns the conversion string applied to the placeholder.
   func render(_ printer: inout SwiftPrinter, _ placeholder: String) -> String {
@@ -455,6 +514,21 @@ enum UpcallConversionStep {
         printer.print("return \(body)")
       }
       return printer.finalize()
+
+    case .unboxJavaObject(let inner, let javaClass, let javaName, let accessor, let swiftInitializer, let methodName):
+      let inner = inner.render(&printer, placeholder)
+      printer.print(
+        """
+        guard let boxed$ = \(inner)?.as(\(javaClass).self) else {
+          fatalError("Upcall to \(methodName) did not complete with a non-null \(javaName)")
+        }
+        """
+      )
+      let value = "boxed$.\(accessor)"
+      if let swiftInitializer {
+        return "\(swiftInitializer)(\(value))"
+      }
+      return value
     }
   }
 }

@@ -66,6 +66,12 @@ extension JNISwift2JavaGenerator {
     // `@JavaMethod` on a `throws` function rethrows the Java exception instead of crashing.
     let paramList = "(\(params.joined(separator: .comma)))\(type.isThrowing ? " throws" : "")"
 
+    // The Java side of an async closure returns a future, which the Swift closure awaits.
+    // `apply` itself is synchronous: it only starts the work and hands back the future.
+    if type.isAsync {
+      return "\(paramList) -> JavaCompletableFuture<JavaObject>!"
+    }
+
     if type.resultType.isVoid {
       return paramList
     } else {
