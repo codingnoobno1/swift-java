@@ -317,7 +317,16 @@ extension JNISwift2JavaGenerator {
         )
       }
 
-      let translatedResult = try translateResult(swiftType: swiftType.resultType, methodName: name)
+      var translatedResult = try translateResult(swiftType: swiftType.resultType, methodName: name)
+
+      // The Java implementation of an async closure returns a future that Swift awaits.
+      if swiftType.isAsync {
+        guard config.effectiveAsyncFuncMode == .completableFuture else {
+          // `SimpleCompletableFuture` has no completion callback, so it can't be awaited without blocking.
+          throw JavaTranslationError.unsupportedSwiftType(.function(swiftType))
+        }
+        translatedResult.javaType = .completableFuture(translatedResult.javaType)
+      }
 
       return TranslatedFunctionType(
         name: name,
@@ -760,10 +769,10 @@ extension JNISwift2JavaGenerator {
       parentName: SwiftQualifiedTypeName,
       parameterAnnotations: [JavaAnnotation]
     ) -> TranslatedParameter {
-      // Known `java.util.function` interfaces can't throw checked exceptions,
-      // so throwing closures always get a generated interface.
+      // Known `java.util.function` interfaces can't throw checked exceptions or return a future,
+      // so throwing and async closures always get a generated interface.
       let interfacejavaType =
-        if !functionType.isThrowing, let known = KnownJavaFunctionalInterface.find(functionType) {
+        if !functionType.isThrowing, !functionType.isAsync, let known = KnownJavaFunctionalInterface.find(functionType) {
           known.javaType
         } else {
           JavaType.class(

@@ -372,7 +372,11 @@ extension JNISwift2JavaGenerator {
       }
 
       // @Sendable is not supported yet as "environment" is later captured inside the closure.
-      if functionType.isEscaping {
+      //
+      // Async closures also take this path even when non-escaping: they may be called after a
+      // suspension on another thread, and the `@JavaInterface` wrapper looks up the `JNIEnv`
+      // for the calling thread instead of capturing the thunk's.
+      if functionType.isEscaping || functionType.isAsync {
         // For escaping closures we e need to create a Swift wrapper around
         // the passed down Java functional interface because we must keep it
         // alive with a global ref, that will remain around for as long as the
@@ -1778,14 +1782,31 @@ extension JNISwift2JavaGenerator {
         }
 
         // Build result conversion
-        // Note: The Java interface is synchronous even for async closures.
-        // The async nature is on the Swift side, inferred from the expected type.
         var resultPrinter = SwiftPrinter()
         // For throwing closures the wrap-java `apply` is declared `throws`, so a Java
         // exception from the upcall is rethrown in Swift as a `Throwable`.
         let tryKeyword = fn.isThrowing ? "try " : ""
         let upcallExpr = "\(tryKeyword)\(javaInterfaceVar).apply(\(upcallArguments.joined(separator: .comma)))"
-        let resultConverted = syntheticFunction.resultConversion.render(&resultPrinter, upcallExpr)
+        let resultConverted: String
+        if fn.isAsync {
+          // The Java side returns a `CompletableFuture`; suspend until it completes
+          // (without blocking the thread), then convert the boxed value it completed with.
+          let closureDescription = "\(placeholder): \(fn)"
+          let awaitExpr =
+            fn.isThrowing
+            ? "try await _awaitJavaFuture(future$, closureDescription: \"\(closureDescription)\")"
+            : "await _awaitJavaFutureNonThrowing(future$, closureDescription: \"\(closureDescription)\")"
+          resultPrinter.print("let future$ = \(upcallExpr)")
+          if isVoid {
+            resultPrinter.print("_ = \(awaitExpr)")
+            resultConverted = ""
+          } else {
+            resultPrinter.print("let futureValue$ = \(awaitExpr)")
+            resultConverted = syntheticFunction.resultConversion.render(&resultPrinter, "futureValue$")
+          }
+        } else {
+          resultConverted = syntheticFunction.resultConversion.render(&resultPrinter, upcallExpr)
+        }
         let resultPrefix = resultPrinter.finalize()
 
         // Note: async is part of the closure TYPE, not the closure literal syntax.
@@ -1795,13 +1816,25 @@ extension JNISwift2JavaGenerator {
           ? "{"
           : "{ \(closureParameters) in"
 
+        // A non-escaping (async) closure parameter would otherwise make Swift infer a non-escaping
+        // result type for the wrapper expression below, which can't return a closure. Function types
+        // in result position are escaping, and an escaping closure can be passed as a non-escaping one.
+        let wrapperHeader: String
+        if fn.isEscaping {
+          wrapperHeader = "{"
+        } else {
+          let parameterTypes = fn.parameters.map(\.type.description).joined(separator: .comma)
+          let effects = (fn.isAsync ? " async" : "") + (fn.isThrowing ? " throws" : "")
+          wrapperHeader = "{ () -> (\(parameterTypes))\(effects) -> \(fn.resultType) in"
+        }
+
         // Construct the generated `@JavaInterface` wrap-java struct.
         // It will cause a new global ref on the javaThis, so no need for explicit global refs.
         // This object will be closed over by the closure we pass to Swift, and therefore keep alive the
         // Java side that we'll make an up-call into when the closure runs.
         printer.print(
           """
-          {
+          \(wrapperHeader)
             guard let \(placeholder) else {
               fatalError(\"\(placeholder) is null\")
             }

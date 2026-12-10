@@ -958,6 +958,36 @@ nothing reaches the Java caller.
 > Note: Closures with a typed `throws(E)` clause are not exported, since the
 > Java exception is rethrown as a `Throwable` rather than `E`.
 
+#### Async closures
+
+Closures declared `async`, escaping or not, are supported in JNI mode. The generated
+Java functional interface returns a `java.util.concurrent.CompletableFuture` holding the
+closure's result (`CompletableFuture<Void>` for a `Void` closure). Swift awaits that future
+without blocking a thread while it is pending, so the Java implementation can complete it
+later on any thread.
+
+If the future completes exceptionally and the closure is `async throws`, Swift receives
+the exception as a `Throwable` error (a `CompletionException` is unwrapped to its cause).
+As with throwing closures, the Java caller gets the original exception object back if the
+Swift function lets the error propagate. If the closure is not `throws`, a failed future is
+a fatal error, since Swift has no way to report it.
+
+@TabNavigator {
+   @Tab("Swift") {
+      @Snippet(path: "Snippets/AsyncClosuresSwift.swift", slice: "asyncClosureDefinition")
+   }
+   @Tab("Java (JNI)") {
+      @Snippet(path: "Snippets/AsyncClosuresJavaJNI", slice: "asyncClosureUsageJava")
+   }
+   @Tab("Java (FFM): not supported") {
+      @Snippet(path: "Snippets/NotSupportedYetJavaFFM", slice: "notSupportedYet")
+   }
+}
+
+> Note: Async closures can currently return `Void`, `Bool`, `Int8`, `Int16`, `Int32`,
+> `Int64`, `Int`, `Float`, `Double`, `String`, or an extracted Swift type. They are not
+> exported in the `legacyFuture` async mode, where `CompletableFuture` is not available.
+
 ### Type extensions
 
 Swift type extensions (e.g. `extension String { ... }`) are supported in both modes.
