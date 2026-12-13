@@ -140,12 +140,17 @@ struct JNIAsyncClosureTests {
           }
           let javaInterface_op$ = JavaSwiftModule_asyncClosure_op(javaThis: op, environment: environment)
           return { _0 in
-            let future$ = javaInterface_op$.apply(_0)
-            let futureValue$ = await _awaitJavaFutureNonThrowing(future$, closureDescription: "op: (Int64) async -> Int64")
-            guard let boxed$ = futureValue$?.as(JavaLong.self) else {
-              fatalError("Upcall to apply did not complete with a non-null java.lang.Long")
+            let environment$ = try! JavaVirtualMachine.shared().environment()
+            let future$ = try! environment$.withLocalFrame(capacity: 6) {
+              javaInterface_op$.apply(_0)
             }
-            return boxed$.longValue()
+            let futureValue$ = await _awaitJavaFutureNonThrowing(future$, closureDescription: "op: (Int64) async -> Int64")
+            return try! JavaVirtualMachine.shared().environment().withLocalFrame { () -> Int64 in
+              guard let boxed$ = futureValue$?.as(JavaLong.self) else {
+                fatalError("Upcall to apply did not complete with a non-null java.lang.Long")
+              }
+              return boxed$.longValue()
+            }
           }
         }()
         )
@@ -173,7 +178,10 @@ struct JNIAsyncClosureTests {
       expectedChunks: [
         """
         return {
-          let future$ = javaInterface_op$.apply()
+          let environment$ = try! JavaVirtualMachine.shared().environment()
+          let future$ = try! environment$.withLocalFrame(capacity: 4) {
+            javaInterface_op$.apply()
+          }
           _ = await _awaitJavaFutureNonThrowing(future$, closureDescription: "op: () async -> Void")
         }
         """
@@ -203,12 +211,17 @@ struct JNIAsyncClosureTests {
         """,
         """
         return { _0 in
-          let future$ = try javaInterface_handler$.apply(_0)
-          let futureValue$ = try await _awaitJavaFuture(future$, closureDescription: "handler: @escaping (Int64) async throws -> String")
-          guard let boxed$ = futureValue$?.as(JavaString.self) else {
-            fatalError("Upcall to apply did not complete with a non-null java.lang.String")
+          let environment$ = try! JavaVirtualMachine.shared().environment()
+          let future$ = try environment$.withLocalFrame(capacity: 6) {
+            try javaInterface_handler$.apply(_0)
           }
-          return boxed$.toString()
+          let futureValue$ = try await _awaitJavaFuture(future$, closureDescription: "handler: @escaping (Int64) async throws -> String")
+          return try! JavaVirtualMachine.shared().environment().withLocalFrame { () -> String in
+            guard let boxed$ = futureValue$?.as(JavaString.self) else {
+              fatalError("Upcall to apply did not complete with a non-null java.lang.String")
+            }
+            return boxed$.toString()
+          }
         }
         """,
       ]
@@ -231,14 +244,19 @@ struct JNIAsyncClosureTests {
       expectedChunks: [
         """
         return {
-          let future$ = javaInterface_op$.apply()
-          let futureValue$ = await _awaitJavaFutureNonThrowing(future$, closureDescription: "op: () async -> MyClass")
-          guard let unwrapped$ = futureValue$ else {
-            fatalError("Upcall to apply completed with null")
+          let environment$ = try! JavaVirtualMachine.shared().environment()
+          let future$ = try! environment$.withLocalFrame(capacity: 4) {
+            javaInterface_op$.apply()
           }
-          let result$MemoryAddress$ = unwrapped$.as(JavaJNISwiftInstance.self)!.memoryAddress()
-          let result$Pointer = UnsafeMutablePointer<MyClass>(bitPattern: Int(result$MemoryAddress$))!
-          return result$Pointer.pointee
+          let futureValue$ = await _awaitJavaFutureNonThrowing(future$, closureDescription: "op: () async -> MyClass")
+          return try! JavaVirtualMachine.shared().environment().withLocalFrame { () -> MyClass in
+            guard let unwrapped$ = futureValue$ else {
+              fatalError("Upcall to apply completed with null")
+            }
+            let result$MemoryAddress$ = unwrapped$.as(JavaJNISwiftInstance.self)!.memoryAddress()
+            let result$Pointer = UnsafeMutablePointer<MyClass>(bitPattern: Int(result$MemoryAddress$))!
+            return result$Pointer.pointee
+          }
         }
         """
       ]

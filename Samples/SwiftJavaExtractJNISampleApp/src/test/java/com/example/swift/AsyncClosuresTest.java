@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.swift.swiftkit.core.SwiftArena;
 
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -164,6 +165,35 @@ public class AsyncClosuresTest {
         });
 
         assertEquals((long) count, sum.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+    }
+
+    /// The closure runs on threads of Swift's cooperative pool, which never return to Java.
+    /// Local refs made there must not keep the futures alive until those threads detach.
+    @Test
+    void asyncClosure_futuresAreCollectable() throws Exception {
+        int count = 100;
+        List<WeakReference<CompletableFuture<Long>>> futures = new ArrayList<>();
+
+        CompletableFuture<Long> sum = MySwiftLibrary.asyncClosureConcurrently(count, value -> {
+            CompletableFuture<Long> future = CompletableFuture.supplyAsync(() -> 1L);
+            synchronized (futures) {
+                futures.add(new WeakReference<>(future));
+            }
+            return future;
+        });
+        assertEquals((long) count, sum.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+
+        long alive = count;
+        for (int attempt = 0; attempt < 10 && alive > 0; attempt++) {
+            System.gc();
+            Thread.sleep(50);
+            synchronized (futures) {
+                alive = futures.stream().filter(ref -> ref.get() != null).count();
+            }
+        }
+
+        // The last futures may still be referenced by a frame that is being popped.
+        assertTrue(alive <= 5, alive + " of " + count + " futures are still reachable");
     }
 
     @Test

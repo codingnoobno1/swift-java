@@ -1787,27 +1787,48 @@ extension JNISwift2JavaGenerator {
         // exception from the upcall is rethrown in Swift as a `Throwable`.
         let tryKeyword = fn.isThrowing ? "try " : ""
         let upcallExpr = "\(tryKeyword)\(javaInterfaceVar).apply(\(upcallArguments.joined(separator: .comma)))"
-        let resultConverted: String
+        let closureBody: String
         if fn.isAsync {
           // The Java side returns a `CompletableFuture`; suspend until it completes
           // (without blocking the thread), then convert the boxed value it completed with.
+          //
+          // The closure may run on a thread of Swift's cooperative pool, which never returns to Java,
+          // so the local refs made by the upcall and by the result conversion are created inside
+          // frames of their own; otherwise they would live until the thread detaches.
+          // The frames are separate because the task may resume on another thread after the `await`.
+          // The future and the value it completed with are held by global refs, so they outlive the frames.
           let closureDescription = "\(placeholder): \(fn)"
           let awaitExpr =
             fn.isThrowing
             ? "try await _awaitJavaFuture(future$, closureDescription: \"\(closureDescription)\")"
             : "await _awaitJavaFutureNonThrowing(future$, closureDescription: \"\(closureDescription)\")"
-          resultPrinter.print("let future$ = \(upcallExpr)")
+          // The error thrown by `withLocalFrame` itself is an OOM error, so non-throwing closures force it.
+          let frameTryKeyword = fn.isThrowing ? "try" : "try!"
+          let frameCapacity = fn.parameters.count * 2 + 4
+          resultPrinter.print("let environment$ = try! JavaVirtualMachine.shared().environment()")
+          resultPrinter.printBraceBlock(
+            "let future$ = \(frameTryKeyword) environment$.withLocalFrame(capacity: \(frameCapacity))"
+          ) { printer in
+            printer.print(upcallExpr)
+          }
           if isVoid {
             resultPrinter.print("_ = \(awaitExpr)")
-            resultConverted = ""
           } else {
             resultPrinter.print("let futureValue$ = \(awaitExpr)")
-            resultConverted = syntheticFunction.resultConversion.render(&resultPrinter, "futureValue$")
+            resultPrinter.print(
+              "return try! JavaVirtualMachine.shared().environment().withLocalFrame { () -> \(fn.resultType) in"
+            )
+            resultPrinter.indent()
+            let converted = syntheticFunction.resultConversion.render(&resultPrinter, "futureValue$")
+            resultPrinter.print("return \(converted)")
+            resultPrinter.outdent()
+            resultPrinter.print("}")
           }
+          closureBody = resultPrinter.finalize()
         } else {
-          resultConverted = syntheticFunction.resultConversion.render(&resultPrinter, upcallExpr)
+          let resultConverted = syntheticFunction.resultConversion.render(&resultPrinter, upcallExpr)
+          closureBody = resultPrinter.finalize() + (isVoid ? resultConverted : "return \(resultConverted)")
         }
-        let resultPrefix = resultPrinter.finalize()
 
         // Note: async is part of the closure TYPE, not the closure literal syntax.
         // For closures without parameters, we can omit "in" entirely.
@@ -1840,7 +1861,7 @@ extension JNISwift2JavaGenerator {
             }
             let \(javaInterfaceVar) = \(syntheticFunction.javaInterfaceName)(javaThis: \(placeholder), environment: environment)
             return \(closureHeader)
-              \(resultPrefix)\(isVoid ? resultConverted : "return \(resultConverted)")
+              \(closureBody)
             }
           }()
           """
